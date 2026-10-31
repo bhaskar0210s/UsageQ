@@ -166,28 +166,26 @@ static NSString* ClockTime(int64_t t, int64_t now) {
     return [s stringByReplacingOccurrencesOfString:@", " withString:@" "];
 }
 
-// Menu bar glyph: two small capsules, session (top) and weekly, filled to how much is used.
+// Menu bar glyph: two meters, session above weekly. Each is a dim track with the used part
+// filled to its exact length (clipped to the track's round ends), so 14% and 31% look different.
 static NSImage* MeterGlyph(double session, double weekly) {
-    NSImage* image = [NSImage imageWithSize:NSMakeSize(15, 13)
+    NSImage* image = [NSImage imageWithSize:NSMakeSize(19, 13)
                                     flipped:NO
                              drawingHandler:^BOOL(NSRect) {
-                                 auto capsule = [](CGFloat y, double fraction) {
-                                     const NSRect track = NSMakeRect(0.75, y, 13.5, 3.75);
-                                     NSBezierPath* outline = [NSBezierPath bezierPathWithRoundedRect:track
-                                                                                             xRadius:1.875
-                                                                                             yRadius:1.875];
-                                     outline.lineWidth = 1;
-                                     [[NSColor colorWithWhite:0 alpha:0.45] setStroke];
-                                     [outline stroke];
-                                     if (fraction > 0.01) {
-                                         NSRect filled = track;
-                                         filled.size.width = MAX(track.size.height, track.size.width * std::min(1.0, fraction));
-                                         [NSColor.blackColor setFill];
-                                         [[NSBezierPath bezierPathWithRoundedRect:filled xRadius:1.875 yRadius:1.875] fill];
-                                     }
+                                 auto meter = [](CGFloat y, double fraction) {
+                                     const NSRect track = NSMakeRect(0.5, y, 18, 4.5);
+                                     NSBezierPath* shape = [NSBezierPath bezierPathWithRoundedRect:track xRadius:2.25 yRadius:2.25];
+                                     [[NSColor colorWithWhite:0 alpha:0.3] setFill];
+                                     [shape fill];
+                                     if (fraction <= 0) return;
+                                     [NSGraphicsContext saveGraphicsState];
+                                     [shape addClip];
+                                     [NSColor.blackColor setFill];
+                                     NSRectFill(NSMakeRect(track.origin.x, y, track.size.width * std::min(1.0, fraction), track.size.height));
+                                     [NSGraphicsContext restoreGraphicsState];
                                  };
-                                 capsule(7.75, session);
-                                 capsule(1.5, weekly);
+                                 meter(7.5, session);
+                                 meter(1, weekly);
                                  return YES;
                              }];
     [image setTemplate:YES];  // `template` is a C++ keyword
@@ -1938,16 +1936,17 @@ static int RenderCard(NSString* path, BOOL dark, NSInteger hoverDay, BOOL demo, 
     return WritePNG(rep, path);
 }
 
-// `UsageQ --render-bar out.png [--dark]`: the menu bar item on a menu-bar-like strip.
-static int RenderBar(NSString* path, BOOL dark) {
-    const CGFloat w = 84, h = 26;
+// `UsageQ --render-bar out.png [--dark] [SESSION WEEKLY]`: the menu bar item on a menu-bar-like strip.
+static int RenderBar(NSString* path, BOOL dark, double session, double weekly) {
+    const CGFloat w = 90, h = 26;
     NSBitmapImageRep* rep = Bitmap(w, h, 4);
     [NSGraphicsContext saveGraphicsState];
     NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
     NSColor* ink = dark ? NSColor.whiteColor : NSColor.blackColor;
     [[NSColor colorWithWhite:dark ? 0.12 : 0.94 alpha:1] setFill];
     [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(0, 0, w, h) xRadius:7 yRadius:7] fill];
-    NSImage* glyph = MeterGlyph(0.38, 0.52);
+    NSImage* glyph = MeterGlyph(session / 100, weekly / 100);
+    NSString* label = [NSString stringWithFormat:@"%.0f%%", session];
     NSImage* tinted = [NSImage imageWithSize:glyph.size
                                      flipped:NO
                               drawingHandler:^BOOL(NSRect r) {
@@ -1957,9 +1956,10 @@ static int RenderBar(NSString* path, BOOL dark) {
                                   return YES;
                               }];
     NSDictionary* text = TextStyle([NSFont monospacedDigitSystemFontOfSize:13 weight:NSFontWeightRegular], ink);
-    const CGFloat x = round((w - (15 + 5 + TextWidth(@"38%", text))) / 2);
-    [tinted drawInRect:NSMakeRect(x, (h - 13) / 2, 15, 13)];
-    [@"38%" drawAtPoint:NSMakePoint(x + 20, (h - 16) / 2 - 0.5) withAttributes:text];
+    const CGFloat gw = glyph.size.width;
+    const CGFloat x = round((w - (gw + 5 + TextWidth(label, text))) / 2);
+    [tinted drawInRect:NSMakeRect(x, (h - 13) / 2, gw, 13)];
+    [label drawAtPoint:NSMakePoint(x + gw + 5, (h - 16) / 2 - 0.5) withAttributes:text];
     [NSGraphicsContext restoreGraphicsState];
     return WritePNG(rep, path);
 }
@@ -1968,7 +1968,12 @@ static int RenderBar(NSString* path, BOOL dark) {
 int main(int argc, const char* argv[]) {
     @autoreleasepool {
 #ifdef UQ_DEV
-        if (argc >= 3 && !strcmp(argv[1], "--render-bar")) return RenderBar(@(argv[2]), argc >= 4 && !strcmp(argv[3], "--dark"));
+        if (argc >= 3 && !strcmp(argv[1], "--render-bar")) {
+            const BOOL dark = argc >= 4 && !strcmp(argv[3], "--dark");
+            const int first = dark ? 4 : 3;
+            const double session = argc > first + 1 ? atof(argv[first]) : 38, weekly = argc > first + 1 ? atof(argv[first + 1]) : 52;
+            return RenderBar(@(argv[2]), dark, session, weekly);
+        }
         if (argc >= 3 && !strcmp(argv[1], "--render")) {
             BOOL dark = NO, demo = NO, stale = NO, settings = NO;
             NSInteger day = -1;

@@ -6,9 +6,9 @@
 A tiny, native macOS menu bar app for your Claude Code limits and spending.</p>
 
 <p align="center">
-  <img src="docs/menubar-dark.png" width="84" alt="Usage? in the menu bar: two small meters and 38%">
+  <img src="docs/menubar-dark.png" width="90" alt="Usage? in the menu bar: two small meters and 38%">
   &nbsp;
-  <img src="docs/menubar-light.png" width="84" alt="Usage? in a light menu bar">
+  <img src="docs/menubar-light.png" width="90" alt="Usage? in a light menu bar">
 </p>
 
 <p align="center">

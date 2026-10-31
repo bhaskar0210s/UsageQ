@@ -1,5 +1,5 @@
 APP      := UsageQ
-VERSION  := 1.2.1
+VERSION  := 1.2.2
 BUILD    := build
 BUNDLE   := $(BUILD)/$(APP).app
 ICON     := resources/$(APP).icns
