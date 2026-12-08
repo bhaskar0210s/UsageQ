@@ -1,11 +1,11 @@
 APP      := UsageQ
-VERSION  := 1.2.2
+VERSION  := 1.3.0
 BUILD    := build
 BUNDLE   := $(BUILD)/$(APP).app
 ICON     := resources/$(APP).icns
 PREFIX   ?= /Applications
 BINDIR   ?= $(HOME)/.local/bin
-MINOS    := 27.0
+MINOS    := 26.0
 
 CXX      := clang++
 # Apple silicon only.

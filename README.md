@@ -32,7 +32,7 @@ A tiny, native macOS menu bar app for your Claude Code limits and spending.</p>
 
 ## Install
 
-You need a Mac with Apple silicon running macOS 27 or later, the Xcode Command Line Tools (`xcode-select --install`), and to have signed in to Claude Code at least once.
+You need a Mac with Apple silicon running macOS 26 or later, the Xcode Command Line Tools (`xcode-select --install`), and to have signed in to Claude Code at least once.
 
 ```sh
 git clone https://github.com/bhaskar0210s/UsageQ.git
