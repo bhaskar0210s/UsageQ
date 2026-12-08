@@ -1,0 +1,28 @@
+name: release
+
+# Pushing a tag such as v1.3.0 builds Usage? and publishes it as a free download.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unit tests
+        run: make test
+      - name: Build
+        run: make VERSION="${GITHUB_REF_NAME#v}"
+      - name: Package
+        run: ditto -c -k --keepParent build/UsageQ.app UsageQ.zip
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" UsageQ.zip \
+            --title "Usage? ${GITHUB_REF_NAME#v}" \
+            --notes "Free and open source, for Macs with Apple silicon running macOS 26 or later. Install it with Homebrew: \`brew install ${{ github.repository_owner }}/tap/usageq\`, or download UsageQ.zip, unzip it and move UsageQ.app to Applications. See the README for first-launch steps."

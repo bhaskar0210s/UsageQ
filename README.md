@@ -32,7 +32,17 @@ A tiny, native macOS menu bar app for your Claude Code limits and spending.</p>
 
 ## Install
 
-You need a Mac with Apple silicon running macOS 26 or later, the Xcode Command Line Tools (`xcode-select --install`), and to have signed in to Claude Code at least once.
+You need a Mac with Apple silicon running macOS 26 or later, and to have signed in to Claude Code at least once. Install it with Homebrew:
+
+```sh
+brew install bhaskar0210s/tap/usageq
+```
+
+This installs `/Applications/UsageQ.app`, which Finder shows as **Usage?**, and the `usageq` command. Open the app once from Applications or Spotlight; macOS opens it without any warning. On first launch it adds itself to Login Items; turn that off under ⚙︎ → Launch at login.
+
+**Or download it:** get `UsageQ.zip` from the [latest release](../../releases/latest), unzip it and move `UsageQ.app` to Applications. The app is not notarized by Apple, so the first time you open it macOS will ask you to confirm: open it once, then choose **Open Anyway** in System Settings → Privacy & Security.
+
+**Or build it yourself** with the Xcode Command Line Tools (`xcode-select --install`):
 
 ```sh
 git clone https://github.com/bhaskar0210s/UsageQ.git
@@ -40,7 +50,7 @@ cd UsageQ
 make install
 ```
 
-`make install` builds the app and installs it as `/Applications/UsageQ.app`, which Finder shows as **Usage?**. It also links the `usageq` command into `~/.local/bin` and starts the app. On first launch the app adds itself to Login Items; turn that off under ⚙︎ → Launch at login. `make uninstall` removes everything again.
+`make install` builds the app, installs it as `/Applications/UsageQ.app`, links the `usageq` command into `~/.local/bin` and starts the app. `make uninstall` removes everything again.
 
 > **Why UsageQ?** The app is called **Usage?**, but a question mark can't go in repository names or terminal commands, so those use **UsageQ** / `usageq`.
 
