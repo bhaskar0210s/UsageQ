@@ -42,7 +42,7 @@ This installs `/Applications/UsageQ.app`, which Finder shows as **Usage?**, and 
 
 **Or download it:** get `UsageQ.zip` from the [latest release](../../releases/latest), unzip it and move `UsageQ.app` to Applications. The app is not notarized by Apple, so the first time you open it macOS will ask you to confirm: open it once, then choose **Open Anyway** in System Settings → Privacy & Security.
 
-**Or build it yourself** with the Xcode Command Line Tools (`xcode-select --install`):
+**Or build it yourself** with the Xcode Command Line Tools (`xcode-select --install`) and Rust (`brew install rust`):
 
 ```sh
 git clone https://github.com/bhaskar0210s/UsageQ.git
@@ -93,27 +93,27 @@ Storage        1.4 GB
 
 ## Small on purpose
 
-About 15 MB of memory when idle and about 19 MB after the card has been opened and used, where it stays. An empty AppKit menu bar app takes 11 MB on the same Mac. Measured with `footprint` on macOS 27.0.1: idle 10 seconds after launch, and after 20 rounds of opening the card, hovering every bar and opening Settings.
+About 17 MB of memory when idle and about 23 MB after the card has been opened and used, where it stays. An empty AppKit menu bar app takes about 15 MB on the same Mac. Measured on macOS 27.2: idle 10 seconds after launch, and after 20 rounds of opening the card, hovering every bar and opening Settings. The whole app is under 400 KB on disk: a 140 KB app, the 86 KB `usageq` command and the icon.
 
-- The data layer (`src/core`) is plain C++20. The app (`src/app/main.mm`) is a thin AppKit shell, and the card is a single custom-drawn view using SF Pro, SF Symbols and system colors.
+- Written in Rust without its standard library. The data layer (`src/`) calls the system's C library directly; the app (`src/app/`) reaches AppKit through a small hand-written Objective-C layer, and the card is a single custom-drawn view using SF Pro, SF Symbols and system colors.
 - Keychain and network access run in short-lived helper processes, so no networking stack stays loaded.
-- The log scanner reads only newly appended lines after the first pass. That first pass finds usage records with NEON vector instructions, so 30 days of logs (about 1 GB here) take about 0.2 s. Its buffers live on their own memory pages and are handed back to the system after every pass.
+- The log scanner reads only newly appended lines after the first pass. That first pass finds usage records with NEON vector instructions, so 30 days of logs (about 2 GB here) take about 0.4 s. Its buffers live on their own memory pages and are handed back to the system after every pass.
 - Routine refreshes run at background priority, so they stay on the efficiency cores. Opening the card refreshes at full speed.
 - The card is drawn on the CPU into a plain image that macOS shows as it is. Drawing it the usual way would load Metal into the app and keep megabytes of GPU buffers for its lifetime. While the card is open, the clock-driven parts update once a minute.
 
 ```sh
 make leakcheck   # Apple's `leaks` on the CLI, then on the app through 100 cycles of refresh, hover and Settings
-make test        # unit tests for the core, with AddressSanitizer and UBSan
+make test        # unit tests for the data layer
 make clicktest   # opens the real menu on demo data and uses it: Settings, typing in Notify at, Done, hover
 ```
 
-The app's own code shows zero leaks. `leaks` does list 26 KB from Apple's AppIntents framework, which an empty AppKit app reports identically.
+`leaks` reports no leaks in the CLI, or in the app after 100 cycles.
 
 ## Develop
 
 ```sh
 make            # app + CLI in build/
-make dev        # debuggable build with test hooks:
+make dev        # build with symbols and test hooks:
                 #   --soak N                         refresh, hover and Settings cycles, printing memory
                 #   --click-test [out.png|quit|cmdq] click through the open menu, checking each step
                 #   --notify-test                    send one test notification and report what macOS says
@@ -122,9 +122,10 @@ make dev        # debuggable build with test hooks:
 ```
 
 ```
-src/core/   C++ data layer: limits API, credentials, log scanner, pricing, pace, storage
-src/cli/    usageq command-line tool
-src/app/    AppKit menu bar app
+src/        data layer: limits API, credentials, log scanner, pricing, pace, storage
+src/bin/    usageq command-line tool
+src/app/    AppKit menu bar app and its Objective-C bindings
+tools/      the app icon, drawn with Core Graphics (make icon)
 ```
 
 ## Acknowledgements

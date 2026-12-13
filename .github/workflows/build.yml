@@ -14,6 +14,12 @@ jobs:
         run: make test
       - name: Build
         run: make
+      - name: Smoke test (draw the card and the menu bar item with demo numbers)
+        run: |
+          build/usageq --version
+          make dev
+          build/dev/UsageQ.app/Contents/MacOS/UsageQ --render "$RUNNER_TEMP/card.png" --demo --settings
+          build/dev/UsageQ.app/Contents/MacOS/UsageQ --render-bar "$RUNNER_TEMP/bar.png"
       - name: Package
         run: ditto -c -k --keepParent build/UsageQ.app UsageQ.zip
       - uses: actions/upload-artifact@v7

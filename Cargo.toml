@@ -1,0 +1,46 @@
+[package]
+name = "usageq"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Claude usage in the macOS menu bar"
+license = "MIT"
+publish = false
+
+# The data layer, shared by the app and the command-line tool.
+[lib]
+path = "src/lib.rs"
+doctest = false
+
+# The `usageq` command.
+[[bin]]
+name = "usageq"
+path = "src/bin/usageq.rs"
+test = false
+
+# The menu bar app; `make` copies it into UsageQ.app as Contents/MacOS/UsageQ.
+[[bin]]
+name = "usageq-app"
+path = "src/app/main.rs"
+test = false
+
+# `make icon` draws the app icon with this small standalone tool.
+[[example]]
+name = "icon"
+path = "tools/icon.rs"
+test = false
+
+[features]
+# Test hooks for `make dev`: --soak, --click-test, --notify-test, --render and --render-bar.
+dev = []
+
+# Size first: no unwinding, whole-program optimisation, symbols stripped.
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+panic = "abort"
